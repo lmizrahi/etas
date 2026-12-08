@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `ETASSimulation.simulate` takes a `seed`; the simulated catalogs are the
+  same for any `n_jobs`.
+
 ## 4.0 (2026-11-23)
 
 A reworked release: faster inversion (about 8 times) and simulation (about

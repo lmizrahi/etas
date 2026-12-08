@@ -12,8 +12,8 @@ https://doi.org/10.1785/0220200231.
   after an inversion (forecasts), many times.
 
 Units as in `etas.inversion`: km, days, rates per km² and day.
-Random numbers come from numpy's global generator; some functions reseed
-it (see their notes).
+Random numbers come from numpy's global generator; `ETASSimulation.simulate`
+reseeds it for each catalog (see its notes).
 """
 
 import datetime as dt
@@ -517,8 +517,6 @@ def simulate_background_location(
     Gaussian with standard deviation ``scale`` (degrees), or, with
     ``grid=True``, uniformly within a grid cell of size ``bsla`` x ``bslo``.
 
-    Note: reseeds numpy's global random number generator.
-
     Parameters
     ----------
     latitudes, longitudes : pd.Series
@@ -537,7 +535,6 @@ def simulate_background_location(
     tuple of pd.Series
         ``(latitudes, longitudes)``.
     """
-    np.random.seed()
     assert np.max(background_probs) <= 1, "background_probs cannot exceed 1"
 
     keep_idxs = []
@@ -1480,19 +1477,21 @@ def simulate_catalog_continuation(
 
 
 def _simulate_catalogs(continuation_kwargs, sim_ids, forecast_start,
-                       forecast_end, min_magnitude, reseed=False):
+                       forecast_end, min_magnitude, seed=None):
     """Simulate one catalog continuation per id in ``sim_ids``.
 
     Keeps the events in the forecast window with magnitude at least
     ``min_magnitude``, adds ``catalog_id``, and concatenates the catalogs.
     Used by `ETASSimulation.simulate`, also in worker processes; with
-    ``reseed``, numpy's global random number generator is first reseeded
-    from the operating system, so that workers draw independent numbers.
+    ``seed``, numpy's global random number generator is seeded before each
+    catalog from ``seed`` and the catalog id, so that a catalog draws the
+    same numbers in whichever process it is simulated.
     """
-    if reseed:
-        np.random.seed()
     catalogs = []
     for sim_id in sim_ids:
+        if seed is not None:
+            np.random.seed(np.random.SeedSequence(
+                seed, spawn_key=(int(sim_id),)).generate_state(4))
         continuation = simulate_catalog_continuation(**continuation_kwargs)
         continuation["catalog_id"] = sim_id
         continuation = continuation[
@@ -1705,7 +1704,8 @@ class ETASSimulation:
             chunksize: int = 100,
             info_cols: list = ["is_background"],
             i_start: int = 0,
-            n_jobs: int = 1):
+            n_jobs: int = 1,
+            seed: int = None):
         """Simulate catalog continuations, in chunks.
 
         Generator: yields DataFrames with the simulated events of up to
@@ -1734,6 +1734,12 @@ class ETASSimulation:
             the output has the same form and order. On a cluster, use at
             most the number of cores reserved for the job (with Slurm,
             ``--cpus-per-task``).
+        seed : int, optional
+            Seed of the forecast. Each catalog is simulated with its own
+            seed, derived from ``seed`` and its id
+            (`numpy.random.SeedSequence`), so the catalogs do not depend on
+            ``n_jobs``, ``chunksize`` or ``i_start``. Default: a random seed
+            from the operating system.
 
         Yields
         ------
@@ -1744,7 +1750,8 @@ class ETASSimulation:
         Note: reseeds numpy's global random number generator.
         """
         start = dt.datetime.now()
-        np.random.seed()
+        if seed is None:
+            seed = np.random.SeedSequence().entropy
         logger.debug("induced info: {}".format(self.induced))
 
         if m_threshold is None:
@@ -1767,6 +1774,7 @@ class ETASSimulation:
             forecast_start=self.forecast_start_date,
             forecast_end=self.forecast_end_date,
             min_magnitude=m_threshold - delta_m / 2,
+            seed=seed,
         )
 
         # simulations are stored (yielded) after simulation 0, every
@@ -1790,8 +1798,7 @@ class ETASSimulation:
                 blocks = np.array_split(chunk, min(len(chunk), n_workers))
                 simulations = pd.concat(parallel(
                     delayed(_simulate_catalogs)(
-                        continuation_kwargs, list(block), reseed=True,
-                        **window)
+                        continuation_kwargs, list(block), **window)
                     for block in blocks), ignore_index=False)
 
             sim_id = chunk[-1]
@@ -1830,6 +1837,7 @@ class ETASSimulation:
         info_cols: list = [],
         i_start: int = 0,
         n_jobs: int = 1,
+        seed: int = None,
     ) -> None:
         """Simulate catalog continuations and append them to a csv file.
 
@@ -1851,6 +1859,7 @@ class ETASSimulation:
                 info_cols,
                 i_start=i_start,
                 n_jobs=n_jobs,
+                seed=seed,
             )
 
             next(generator).to_csv(fn_store, mode="w", header=True, index=True)
@@ -1898,6 +1907,7 @@ class ETASSimulation:
                     info_cols,
                     i_start=i_next,
                     n_jobs=n_jobs,
+                    seed=seed,
                 )
 
         # append rest of chunks to file
@@ -1913,6 +1923,7 @@ class ETASSimulation:
         chunksize: int = 100,
         info_cols: list = [],
         n_jobs: int = 1,
+        seed: int = None,
     ) -> "ForecastCatalog":  # noqa: F821
         """Simulate catalog continuations and return them in one object.
 
@@ -1939,6 +1950,7 @@ class ETASSimulation:
             chunksize,
             info_cols,
             n_jobs=n_jobs,
+            seed=seed,
         ):
             store = pd.concat([store, chunk], ignore_index=False)
         return ForecastCatalog(data=store)

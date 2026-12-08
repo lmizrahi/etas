@@ -132,3 +132,16 @@ def test_forecast_with_induced_term(short_inversion):
     assert (induced["generation"] == 0).all()
     # induced events trigger aftershocks too
     assert (forecast["generation"] > 0).any()
+
+
+def test_seeded_forecast_independent_of_n_jobs(simulation):
+    """With a seed, every catalog is the same for any n_jobs and
+    chunksize."""
+    kwargs = dict(forecast_n_days=30, n_simulations=6, seed=123)
+    serial = pd.concat(simulation.simulate(**kwargs, chunksize=2))
+    parallel = pd.concat(simulation.simulate(**kwargs, chunksize=4,
+                                             n_jobs=3))
+    assert len(serial) > 0
+    pd.testing.assert_frame_equal(serial, parallel)
+    other = pd.concat(simulation.simulate(**kwargs | dict(seed=124)))
+    assert not serial.equals(other)
