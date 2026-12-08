@@ -31,3 +31,15 @@ def test_stored_parameter_ranges_are_labelled_correctly(short_inversion,
                  "omega", "log10_tau", "log10_d", "gamma", "rho"]:
         expected = getattr(inversion, name.upper() + "_RANGE")
         assert tuple(meta[name + "_range"]) == expected, name
+
+
+def test_files_without_a_directory(short_inversion, tmp_cwd):
+    """File names without a directory are written to the current one."""
+    from etas.simulation import ETASSimulation
+    short_inversion.store_results("run_")
+    assert (tmp_cwd / "run_parameters_short.json").exists()
+    simulation = ETASSimulation(short_inversion)
+    simulation.prepare()
+    simulation.simulate_to_csv("forecast.csv", forecast_n_days=10,
+                               n_simulations=2)
+    assert (tmp_cwd / "forecast.csv").stat().st_size > 0

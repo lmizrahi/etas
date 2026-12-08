@@ -1,6 +1,6 @@
 # ETAS: Epidemic-Type Aftershock Sequence
 
-[![DOI](https://zenodo.org/badge/341629005.svg)](https://zenodo.org/badge/latestdoi/341629005)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.6583992.svg)](https://doi.org/10.5281/zenodo.6583992)
 
 A Python implementation of the ETAS model: parameter inversion (including
 time- and space-varying completeness, fixed parameters, free background and
@@ -109,7 +109,8 @@ American Statistical Association*, 103(482), 614-624.
 https://doi.org/10.1198/016214508000000148
 
 To cite the code, please use its
-[DOI](https://zenodo.org/badge/latestdoi/341629005), and cite the relevant
+[DOI](https://doi.org/10.5281/zenodo.6583992) (all versions; see
+`CITATION.cff`), and cite the relevant
 article(s). For Probabilistic, Epidemic-Type Aftershock Incompleteness, see
 [PETAI](https://github.com/lmizrahi/petai).
 

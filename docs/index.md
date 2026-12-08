@@ -44,7 +44,8 @@ Python ≥ 3.12 is required.
 ## Citing
 
 To cite the code, please use its
-[DOI](https://zenodo.org/badge/latestdoi/341629005), and cite the relevant
+[DOI](https://doi.org/10.5281/zenodo.6583992) (all versions; see
+`CITATION.cff`), and cite the relevant
 article(s):
 
 - Mizrahi, L., Nandan, S., & Wiemer, S. (2021). The Effect of Declustering

@@ -30,8 +30,9 @@ from scipy.special import gamma as gamma_func
 from scipy.special import gammainccinv
 from shapely.geometry import Polygon
 
-from etas.inversion import (ETASParameterCalculation, branching_integral,
-                            branching_ratio, expected_aftershocks, haversine,
+from etas.inversion import (ETASParameterCalculation, _make_parent_dir,
+                            branching_integral, branching_ratio,
+                            expected_aftershocks, haversine,
                             parameter_dict2array, round_half_up, to_days,
                             upper_gamma_ext)
 from etas.mc_b_est import simulate_magnitudes, simulate_magnitudes_from_zone
@@ -1846,7 +1847,7 @@ class ETASSimulation:
         """
         i_end = i_start + n_simulations
 
-        os.makedirs(os.path.dirname(fn_store), exist_ok=True)
+        _make_parent_dir(fn_store)
 
         if not os.path.exists(fn_store):
             # create new file for first chunk

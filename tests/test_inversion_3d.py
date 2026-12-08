@@ -93,3 +93,21 @@ def test_inversion_runs(config_3d):
     te = calc.target_events
     np.testing.assert_allclose(te["P_triggered"] + te["P_background"], 1,
                                atol=1e-8)
+
+
+def test_pairs_do_not_depend_on_the_space_unit(calc_3d, config_3d):
+    """The same catalog in meters gives the same pairs, with squared
+    distances 1e6 times larger (the maximum distance of a source is
+    converted from km to the space unit)."""
+    catalog = config_3d["catalog"].copy()
+    catalog[["x", "y", "z"]] *= 1000
+    in_m = ETASParameterCalculation(dict(
+        config_3d, catalog=catalog,
+        shape_coords=config_3d["shape_coords"] * 1000,
+        space_unit_in_meters=1))
+    in_m.prepare()
+    actual = in_m.distances["spatial_distance_squared"].sort_index()
+    expected = calc_3d.distances["spatial_distance_squared"].sort_index()
+    pd.testing.assert_index_equal(actual.index, expected.index)
+    np.testing.assert_allclose(actual.to_numpy(), expected.to_numpy() * 1e6,
+                               rtol=1e-9)

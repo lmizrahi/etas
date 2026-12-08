@@ -1,11 +1,41 @@
 # Changelog
 
-## Unreleased
+## 4.1.0 (2026-12-08)
 
-- `ETASSimulation.simulate` takes a `seed`; the simulated catalogs are the
-  same for any `n_jobs`.
+Reproducible forecasts, and two fixes. Results change only for 3D
+inversions with a space unit other than km (see below).
 
-## 4.0 (2026-11-23)
+### Added
+
+- `seed` argument of `ETASSimulation.simulate`, `simulate_to_csv` and
+  `simulate_to_df` (Pablo Iturrieta). Each catalog gets its own seed,
+  derived from `seed` and the catalog id, so a forecast is the same for any
+  `n_jobs` and `chunksize`, and when `simulate_to_csv` resumes a run.
+  Without `seed`, a random seed is drawn, as before.
+- `CITATION.cff`, for citing the package (GitHub shows "Cite this
+  repository").
+
+### Fixed
+
+- **3D inversions with a space unit other than km**
+  (`space_unit_in_meters` other than 1000): the maximum distance between
+  related events (`coppersmith_multiplier` times the rupture length) was
+  converted from km to the space unit with the unit factor instead of its
+  square. In meters, it was about 32 times too short, so pairs of events
+  that could be related were left out. Results of such inversions change;
+  2D inversions and 3D inversions in km are unaffected.
+- `generate_catalog` with background locations (`background_lats` etc.)
+  was not reproducible with `np.random.seed`: drawing the locations
+  reseeded the random number generator. Forecasts no longer reseed it in
+  the middle of a catalog either.
+- `simulate_to_csv` and `store_results` crashed with `FileNotFoundError`
+  when the file name had no directory (e.g. `"forecast.csv"`).
+
+### Changed
+
+- The DOI badge in the README points to the Zenodo record of all versions.
+
+## 4.0 (2026-11-26)
 
 A reworked release: faster inversion (about 8 times) and simulation (about
 3 times per catalog, plus parallel forecasts), fixes, tests, a

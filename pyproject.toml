@@ -11,7 +11,7 @@ include = ["etas*"]
 
 [project]
 name = "etas"
-version = "4.0.0"
+version = "4.1.0"
 description = "Epidemic-Type Aftershock Sequence (ETAS) model: inversion, simulation, forecasting"
 readme = "README.md"
 authors = [

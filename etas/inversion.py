@@ -154,6 +154,13 @@ def _convergence_difference(theta_old, theta_new, volume_time):
     return diff
 
 
+def _make_parent_dir(file_name):
+    """Create the directory of ``file_name``, if it has one."""
+    directory = os.path.dirname(file_name)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+
+
 def coppersmith(mag, fault_type):
     """
     Returns the result of coppersmith in km.
@@ -2493,8 +2500,8 @@ class ETASParameterCalculation:
         fn_dist = data_path + "distances_{}.csv".format(self.id)
         fn_pij = data_path + "pij_{}.csv".format(self.id)
 
-        os.makedirs(os.path.dirname(fn_ip), exist_ok=True)
-        os.makedirs(os.path.dirname(fn_src), exist_ok=True)
+        _make_parent_dir(fn_ip)
+        _make_parent_dir(fn_src)
         self.target_events.to_csv(fn_ip)
         self.source_events.to_csv(fn_src)
 
@@ -2551,12 +2558,12 @@ class ETASParameterCalculation:
         }
 
         if store_pij:
-            os.makedirs(os.path.dirname(fn_pij), exist_ok=True)
+            _make_parent_dir(fn_pij)
             self.pij.to_csv(fn_pij)
             all_info["fn_pij"] = fn_pij
 
         if store_distances:
-            os.makedirs(os.path.dirname(fn_dist), exist_ok=True)
+            _make_parent_dir(fn_dist)
             self.distances.to_csv(fn_dist)
             all_info["fn_dist"] = fn_dist
 
@@ -2624,7 +2631,7 @@ class ETASParameterCalculation:
             # translate to the space unit of the catalog
             units_per_km = 1000 / self.space_unit_in_meters
             relevant["distance_range_squared"] = (
-                relevant["distance_range_squared"] * units_per_km
+                relevant["distance_range_squared"] * units_per_km ** 2
             )
 
         # calculate distances to timewindow boundaries
