@@ -4,6 +4,8 @@ import re
 import subprocess
 import sys
 
+import numpy as np
+import pandas as pd
 import pytest
 
 from tests.conftest import INPUT, REPO
@@ -29,6 +31,13 @@ def test_quickstart_runs(tmp_path):
     assert (out / "parameters_example.json").exists()
     assert (out / "forecast_example.csv").exists()
     assert list(out.glob("*.pdf"))
+
+    # Reconstruct the draw from the saved probabilities and check event IDs.
+    targets = pd.read_csv(out / "trig_and_bg_probs_example.csv", index_col=0)
+    sample = pd.read_csv(out / "background_example.csv", index_col=0)
+    draws = np.random.default_rng(42).random(len(targets))
+    expected = targets.loc[draws < targets["P_background"]]
+    pd.testing.assert_frame_equal(sample, expected)
 
 
 def test_docs_build(tmp_path):
