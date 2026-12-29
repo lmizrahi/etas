@@ -303,10 +303,16 @@ def _productivity_plot(fits, comparisons, ref, file_name, ax):
         for f in fits:
             ax.plot(magnitudes, law(f.params, f.ref, magnitudes),
                     color=f.color, label=f.label, zorder=4)
-            f_min = np.min(f.catalog["magnitude"])
-            f_max = np.max(f.catalog["magnitude"])
-            bins = np.arange(f_min - f.delta_m / 2,
-                             f_max + 3 * f.delta_m / 2, f.delta_m)
+            if f.delta_m == 0:
+                # Continuous magnitudes have no recording bin width. Use
+                # common display bins for the weighted pairs and events.
+                bins = np.histogram_bin_edges(f.catalog["magnitude"],
+                                              bins="sturges")
+            else:
+                f_min = np.min(f.catalog["magnitude"])
+                f_max = np.max(f.catalog["magnitude"])
+                bins = np.arange(f_min - f.delta_m / 2,
+                                 f_max + 3 * f.delta_m / 2, f.delta_m)
             centres = (bins[1:] + bins[:-1]) / 2
             counts, _ = np.histogram(f.pij["source_magnitude"], bins=bins,
                                      weights=f.weights)
@@ -361,7 +367,9 @@ def productivity_plot(
         Reference magnitude of the kernel ($m_{\mathrm{ref}}$, the lower
         edge of the lowest magnitude bin, ``m_ref - delta_m / 2``).
     delta_m : float
-        Magnitude bin width.
+        Magnitude bin width. For continuous magnitudes (zero), the dots
+        use Sturges' rule on the catalog magnitudes for display only.
+        The reference magnitude and fitted curve are unchanged.
     label : str, optional
     comparison_params : dict, optional
         ``{label: parameter dict}``, other productivity laws to draw, with
