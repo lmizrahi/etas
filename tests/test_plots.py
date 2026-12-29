@@ -4,6 +4,7 @@ comparison models are converted to the fitted reference magnitude
 correctly."""
 import matplotlib
 import numpy as np
+import pandas as pd
 import pytest
 
 matplotlib.use("Agg")
@@ -173,3 +174,29 @@ def test_comparison_model_unit_conversion():
     n_km = expected_aftershocks(args[0], [parameter_dict2array(
         converted)[2:], 2.25], *args[1:])
     assert n_km == pytest.approx(n_m, rel=1e-12)
+
+
+@pytest.mark.parametrize("magnitudes, centres, per_event", [
+    ([2., 2.1, 3., 3.2], [2.2, 3.], [.35, .25]),
+    ([2.5] * 4, [2.5], [.3]),
+])
+def test_continuous_productivity(magnitudes, centres, per_event):
+    """Both histograms use the same edges, including the maximum."""
+    catalog = pd.DataFrame({"magnitude": magnitudes})
+    pairs = pd.DataFrame({"source_magnitude": magnitudes,
+                          "Pij": [.1, .3, .1, .4],
+                          "zeta_plus_1": [1., 2., 1., 1.]})
+    fig, ax = productivity_plot(pairs, catalog, SWISS, 2., 0., file_name=None)
+    points = ax.collections[0].get_offsets()
+    np.testing.assert_allclose(points[:, 0], centres)
+    np.testing.assert_allclose(points[:, 1], per_event)
+
+
+def test_overview_with_continuous_magnitudes(short_inversion):
+    v = ETASFitVisualisation.from_calculation(short_inversion)
+    v.delta_m = 0.
+    ref = v.reference_magnitude
+    fig, axes = v.overview()
+    assert len(axes) == 3
+    assert v.reference_magnitude == ref == v.mc
+    assert v.delta_m == 0.
