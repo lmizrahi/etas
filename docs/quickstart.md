@@ -50,6 +50,36 @@ modeled themselves; events in the primary window
 parameters) and tables of the triggering and background probabilities to
 `output_data/`.
 
+### Draw a background catalog (optional)
+
+Each target event has a fitted probability of being a background event.
+For a stochastic declustering, keep it with that probability. Use the
+target table so the probabilities stay aligned with the event IDs and
+events in the auxiliary period stay out of the sample.
+
+```python
+import numpy as np
+
+targets = calculation.target_events
+p = targets["P_background"]
+if p.isna().any() or not p.between(0, 1).all():
+    raise ValueError("Check the fitted background probabilities.")
+
+rng = np.random.default_rng(42)
+background = targets.loc[rng.random(len(targets)) < p]
+background.to_csv("output_data/background_example.csv")
+print("Expected background count:", p.sum())
+print("Sampled background count:", len(background))
+```
+
+The CSV keeps the target IDs and probabilities. To explore uncertainty
+conditional on this fit, repeat the draw with the same generator, without
+resetting its seed. A single sample does not identify which events were
+actually triggered. This example uses the ETAS-background definition in
+[Mizrahi et al. (2021)](https://doi.org/10.1785/0220200231).
+The ETAS-main definition selects the largest event in each cluster and
+requires a cluster assignment.
+
 ## 2. Simulate a catalog continuation (forecast)
 
 ```python
